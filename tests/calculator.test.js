@@ -107,6 +107,8 @@ describe("calculator interface", () => {
     click('[data-action="clear"]');
     click('[data-digit="8"]'); click('[data-operator="÷"]'); click('[data-digit="0"]'); click('[data-action="equals"]');
     expect(document.getElementById("display").textContent).toBe("Error");
+    click('[data-operator="+"]');
+    expect(document.getElementById("display").textContent).toBe("Error");
     click('[data-action="percent"]');
     expect(document.getElementById("display").textContent).toBe("Error");
     click('[data-action="decimal"]');
