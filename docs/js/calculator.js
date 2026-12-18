@@ -106,7 +106,6 @@ export function mountCalculator(doc = document, storage = window.localStorage, c
 
   const record = (left, op, right, result) => {
     const resultText = format(result);
-    if (resultText === "Error") return;
     addHistory(storage, {
       id: String(clock().getTime()) + "-" + Math.random().toString(36).slice(2),
       expression: left + " " + op + " " + right,
@@ -140,6 +139,7 @@ export function mountCalculator(doc = document, storage = window.localStorage, c
         const result = calculate(stored, Number(current), operator);
         current = format(result);
         if (current === "Error") { stored = null; operator = null; render(); return; }
+        stored = Number(current);
       } else stored = Number(current);
       operator = key.dataset.operator;
       expression.textContent = current + " " + operator;
@@ -164,14 +164,10 @@ export function mountCalculator(doc = document, storage = window.localStorage, c
       const item = readHistory(storage).find(entry => entry.id === recall.dataset.recall);
       if (item) { current = item.result; stored = null; operator = null; replaceNext = true; expression.textContent = item.expression + " ="; render(); }
     } else if (remove) {
-      renderHistoryAfterRemove(remove.dataset.deleteHistory);
+      removeHistory(storage, remove.dataset.deleteHistory);
+      renderHistory();
     }
   });
-
-  const renderHistoryAfterRemove = id => {
-    removeHistory(storage, id);
-    renderHistory();
-  };
 
   clearHistoryButton.addEventListener("click", () => {
     clearHistory(storage);
