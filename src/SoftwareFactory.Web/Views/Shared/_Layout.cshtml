@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Software Factory</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="app-shell">
+        <aside class="sidebar">
+            <a class="brand" asp-controller="Home" asp-action="Index">
+                <span class="brand-mark">SF</span>
+                <span>Software Factory</span>
+            </a>
+            <div class="nav-caption">WORKSPACE</div>
+            <nav aria-label="Main navigation">
+                <a class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "Index" ? "active" : "")"
+                   asp-controller="Home" asp-action="Index"><span>⌂</span> Home</a>
+                <a class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "Calculator" ? "active" : "")"
+                   asp-controller="Home" asp-action="Calculator"><span>▦</span> Calculator</a>
+            </nav>
+            <div class="sidebar-footer">ASP.NET Core · .NET 8</div>
+        </aside>
+        <main class="main-area">
+            <header class="topbar"><span>Workspace</span><span class="status"><i></i> Ready</span></header>
+            <section class="page-content">
+                @RenderBody()
+            </section>
+        </main>
+    </div>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
