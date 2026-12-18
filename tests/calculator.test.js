@@ -45,7 +45,7 @@ describe("arithmetic and formatting", () => {
 
 describe("local history persistence", () => {
   it("returns empty history for missing, invalid JSON, non-array, and invalid records", () => {
-    const storage = { getItem: vi.fn().mockReturnValueOnce(null).mockReturnValueOnce("{").mockReturnValueOnce("{}").mockReturnValueOnce(JSON.stringify([entry(), null, { id: 2 }])) };
+    const storage = { getItem: vi.fn().mockReturnValueOnce(null).mockReturnValueOnce("{").mockReturnValueOnce("{}").mockReturnValueOnce(JSON.stringify([entry(), null, { id: 2 }, { id: "x" }, { id: "x", expression: 4 }, { id: "x", expression: "x", result: 4 }, { id: "x", expression: "x", result: "x" }])) };
     expect(readHistory(storage)).toEqual([]);
     expect(readHistory(storage)).toEqual([]);
     expect(readHistory(storage)).toEqual([]);
@@ -88,9 +88,11 @@ describe("calculator interface", () => {
     calculatorDom();
     const clock = () => new Date("2026-12-18T18:00:00Z");
     mountCalculator(document, localStorage, clock);
-    click('[data-digit="1"]'); click('[data-action="decimal"]'); click('[data-digit="5"]');
+    click('[data-digit="1"]'); click('[data-action="decimal"]'); click('[data-action="decimal"]'); click('[data-digit="5"]');
     expect(document.getElementById("display").textContent).toBe("1.5");
     click('[data-action="sign"]'); expect(document.getElementById("display").textContent).toBe("-1.5");
+    click('[data-action="sign"]'); expect(document.getElementById("display").textContent).toBe("1.5");
+    click('[data-action="sign"]');
     click('[data-action="percent"]'); expect(document.getElementById("display").textContent).toBe("-0.015");
     click('[data-action="clear"]');
     click('[data-digit="2"]'); click('[data-operator="+"]'); click('[data-digit="3"]'); click('[data-action="equals"]');
@@ -100,10 +102,21 @@ describe("calculator interface", () => {
     click('[data-operator="×"]'); click('[data-digit="3"]'); click('[data-action="equals"]');
     expect(document.getElementById("display").textContent).toBe("18");
     click('[data-action="clear"]');
+    "123456789012345".split("").forEach(digit => click('[data-digit="' + digit + '"]'));
+    expect(document.getElementById("display").textContent).toHaveLength(14);
+    click('[data-action="clear"]');
     click('[data-digit="8"]'); click('[data-operator="÷"]'); click('[data-digit="0"]'); click('[data-action="equals"]');
     expect(document.getElementById("display").textContent).toBe("Error");
-    click('[data-operator="+"]');
+    click('[data-action="percent"]');
     expect(document.getElementById("display").textContent).toBe("Error");
+    click('[data-action="decimal"]');
+    expect(document.getElementById("display").textContent).toBe("0.");
+    click('[data-action="clear"]');
+    click('[data-digit="8"]'); click('[data-operator="÷"]'); click('[data-digit="0"]'); click('[data-operator="+"]');
+    expect(document.getElementById("display").textContent).toBe("Error");
+    click('[data-action="clear"]');
+    click('[data-operator="+"]');
+    expect(document.getElementById("display").textContent).toBe("0");
     click('[data-action="clear"]');
     expect(document.getElementById("display").textContent).toBe("0");
   });
@@ -117,6 +130,9 @@ describe("calculator interface", () => {
     expect(recall).not.toBeNull();
     recall.click();
     expect(document.getElementById("display").textContent).toBe("5");
+    const stale = document.createElement("button"); stale.dataset.recall = "missing";
+    document.getElementById("history-list").append(stale); stale.click();
+    document.getElementById("history-list").click();
     document.querySelector("[data-delete-history]").click();
     expect(readHistory(localStorage)).toEqual([]);
     expect(document.getElementById("history-empty").hidden).toBe(false);
@@ -124,6 +140,24 @@ describe("calculator interface", () => {
     click("#clear-history");
     expect(readHistory(localStorage)).toEqual([]);
     expect(document.getElementById("clear-history").disabled).toBe(true);
+  });
+
+  it("covers each incomplete mount requirement", () => {
+    const stages = [
+      '<output id="display"></output>',
+      '<output id="display"></output><div id="expression"></div>',
+      '<output id="display"></output><div id="expression"></div><div class="keypad"></div>',
+      '<output id="display"></output><div id="expression"></div><div class="keypad"></div><ul id="history-list"></ul>',
+      '<output id="display"></output><div id="expression"></div><div class="keypad"></div><ul id="history-list"></ul><p id="history-empty"></p>'
+    ];
+    stages.forEach(html => { document.body.innerHTML = html; expect(mountCalculator(document, localStorage)).toBeNull(); });
+  });
+
+  it("uses the default clock when recording a calculation", () => {
+    calculatorDom();
+    mountCalculator(document, localStorage);
+    click('[data-digit="1"]'); click('[data-operator="+"]'); click('[data-digit="1"]'); click('[data-action="equals"]');
+    expect(readHistory(localStorage)).toHaveLength(1);
   });
 
   it("does not create history for an incomplete expression or a failed calculation", () => {
