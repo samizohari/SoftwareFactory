@@ -1,0 +1,36 @@
+@{
+    ViewData["Title"] = "Calculator";
+}
+<div class="eyebrow">TOOLS</div>
+<h1>Calculator</h1>
+<p class="lead">A simple calculator for everyday arithmetic.</p>
+<div class="calculator-card">
+    <div class="calculator-display" aria-live="polite">
+        <div id="expression" class="expression">Ready</div>
+        <output id="display" class="display" aria-label="Calculator display">0</output>
+    </div>
+    <div class="keypad" aria-label="Calculator keys">
+        <button class="key utility" data-action="clear">AC</button>
+        <button class="key utility" data-action="sign">±</button>
+        <button class="key utility" data-action="percent">%</button>
+        <button class="key operator" data-operator="÷">÷</button>
+        <button class="key" data-digit="7">7</button>
+        <button class="key" data-digit="8">8</button>
+        <button class="key" data-digit="9">9</button>
+        <button class="key operator" data-operator="×">×</button>
+        <button class="key" data-digit="4">4</button>
+        <button class="key" data-digit="5">5</button>
+        <button class="key" data-digit="6">6</button>
+        <button class="key operator" data-operator="−">−</button>
+        <button class="key" data-digit="1">1</button>
+        <button class="key" data-digit="2">2</button>
+        <button class="key" data-digit="3">3</button>
+        <button class="key operator" data-operator="+">+</button>
+        <button class="key zero" data-digit="0">0</button>
+        <button class="key" data-action="decimal">.</button>
+        <button class="key equals" data-action="equals">=</button>
+    </div>
+</div>
+@section Scripts {
+    <script src="~/js/calculator.js" asp-append-version="true"></script>
+}
