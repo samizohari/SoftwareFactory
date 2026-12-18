@@ -88,6 +88,11 @@ describe("calculator interface", () => {
     calculatorDom();
     const clock = () => new Date("2026-12-18T18:00:00Z");
     mountCalculator(document, localStorage, clock);
+    click('[data-action="sign"]');
+    expect(document.getElementById("display").textContent).toBe("0");
+    const unknown = document.createElement("button");
+    document.querySelector(".keypad").append(unknown);
+    unknown.click();
     click('[data-digit="1"]'); click('[data-action="decimal"]'); click('[data-action="decimal"]'); click('[data-digit="5"]');
     expect(document.getElementById("display").textContent).toBe("1.5");
     click('[data-action="sign"]'); expect(document.getElementById("display").textContent).toBe("-1.5");
@@ -108,6 +113,8 @@ describe("calculator interface", () => {
     click('[data-digit="8"]'); click('[data-operator="÷"]'); click('[data-digit="0"]'); click('[data-action="equals"]');
     expect(document.getElementById("display").textContent).toBe("Error");
     click('[data-operator="+"]');
+    expect(document.getElementById("display").textContent).toBe("Error");
+    click('[data-action="sign"]');
     expect(document.getElementById("display").textContent).toBe("Error");
     click('[data-action="percent"]');
     expect(document.getElementById("display").textContent).toBe("Error");
