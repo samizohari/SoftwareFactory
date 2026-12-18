@@ -1,0 +1,137 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  HISTORY_KEY, MAX_HISTORY, addHistory, calculate, clearHistory, format,
+  mountCalculator, readHistory, removeHistory, writeHistory
+} from "../docs/js/calculator.js";
+
+const entry = (id = "1", expression = "2 + 3", result = "5") =>
+  ({ id, expression, result, createdAt: "12/18/2026, 9:00:00 PM" });
+
+function calculatorDom() {
+  document.body.innerHTML = `
+    <div id="expression"></div><output id="display"></output>
+    <div class="keypad">
+      <button data-digit="0">0</button><button data-digit="1">1</button>
+      <button data-digit="2">2</button><button data-digit="3">3</button>
+      <button data-digit="4">4</button><button data-digit="5">5</button>
+      <button data-digit="6">6</button><button data-digit="7">7</button>
+      <button data-digit="8">8</button><button data-digit="9">9</button>
+      <button data-action="clear">AC</button><button data-action="sign">±</button>
+      <button data-action="percent">%</button><button data-action="decimal">.</button>
+      <button data-action="equals">=</button><button data-operator="+">+</button>
+      <button data-operator="−">−</button><button data-operator="×">×</button>
+      <button data-operator="÷">÷</button>
+    </div>
+    <aside><button id="clear-history"></button><p id="history-empty"></p><ul id="history-list"></ul></aside>`;
+  return document;
+}
+const click = selector => document.querySelector(selector).click();
+afterEach(() => { localStorage.clear(); document.body.innerHTML = ""; vi.restoreAllMocks(); });
+
+describe("arithmetic and formatting", () => {
+  it.each([
+    [7, 2, "+", 9], [7, 2, "−", 5], [7, 2, "×", 14],
+    [8, 2, "÷", 4], [8, 0, "÷", null], [8, 2, "?", 2]
+  ])("calculates %s %s %s", (a, b, op, expected) => expect(calculate(a, b, op)).toBe(expected));
+
+  it("formats finite values and rejects invalid values", () => {
+    expect(format(0.1 + 0.2)).toBe("0.3");
+    expect(format(null)).toBe("Error");
+    expect(format(Number.NaN)).toBe("Error");
+    expect(format(Number.POSITIVE_INFINITY)).toBe("Error");
+  });
+});
+
+describe("local history persistence", () => {
+  it("returns empty history for missing, invalid JSON, non-array, and invalid records", () => {
+    const storage = { getItem: vi.fn().mockReturnValueOnce(null).mockReturnValueOnce("{").mockReturnValueOnce("{}").mockReturnValueOnce(JSON.stringify([entry(), null, { id: 2 }])) };
+    expect(readHistory(storage)).toEqual([]);
+    expect(readHistory(storage)).toEqual([]);
+    expect(readHistory(storage)).toEqual([]);
+    expect(readHistory(storage)).toEqual([entry()]);
+    expect(readHistory({ getItem() { throw new Error("blocked"); } })).toEqual([]);
+  });
+
+  it("writes capped history and handles storage errors", () => {
+    const storage = { setItem: vi.fn() };
+    expect(writeHistory(storage, Array.from({ length: MAX_HISTORY + 2 }, (_, i) => entry(String(i))))).toBe(true);
+    expect(JSON.parse(storage.setItem.mock.calls[0][1])).toHaveLength(MAX_HISTORY);
+    expect(writeHistory({ setItem() { throw new Error("full"); } }, [])).toBe(false);
+  });
+
+  it("adds newest entries, replaces duplicate ids, and caps the list", () => {
+    localStorage.setItem(HISTORY_KEY, JSON.stringify([entry("same"), entry("old")]));
+    expect(addHistory(localStorage, entry("same", "9 + 1", "10")).map(x => x.id)).toEqual(["same", "old"]);
+    const capped = addHistory(localStorage, entry("new"));
+    expect(capped[0].id).toBe("new");
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(Array.from({ length: MAX_HISTORY }, (_, i) => entry(String(i)))));
+    expect(addHistory(localStorage, entry("extra"))).toHaveLength(MAX_HISTORY);
+  });
+
+  it("removes one item and clears all history", () => {
+    localStorage.setItem(HISTORY_KEY, JSON.stringify([entry("a"), entry("b")]));
+    expect(removeHistory(localStorage, "a").map(x => x.id)).toEqual(["b"]);
+    expect(clearHistory(localStorage)).toBe(true);
+    expect(readHistory(localStorage)).toEqual([]);
+    expect(clearHistory({ removeItem() { throw new Error("blocked"); } })).toBe(false);
+  });
+});
+
+describe("calculator interface", () => {
+  it("does not mount when required elements are missing", () => {
+    document.body.innerHTML = "";
+    expect(mountCalculator(document, localStorage)).toBeNull();
+  });
+
+  it("handles entry, decimal, sign, percent, arithmetic, chained operations and clear", () => {
+    calculatorDom();
+    const clock = () => new Date("2026-12-18T18:00:00Z");
+    mountCalculator(document, localStorage, clock);
+    click('[data-digit="1"]'); click('[data-action="decimal"]'); click('[data-digit="5"]');
+    expect(document.getElementById("display").textContent).toBe("1.5");
+    click('[data-action="sign"]'); expect(document.getElementById("display").textContent).toBe("-1.5");
+    click('[data-action="percent"]'); expect(document.getElementById("display").textContent).toBe("-0.015");
+    click('[data-action="clear"]');
+    click('[data-digit="2"]'); click('[data-operator="+"]'); click('[data-digit="3"]'); click('[data-action="equals"]');
+    expect(document.getElementById("display").textContent).toBe("5");
+    expect(readHistory(localStorage)).toHaveLength(1);
+    click('[data-digit="4"]'); click('[data-operator="+"]'); click('[data-digit="2"]');
+    click('[data-operator="×"]'); click('[data-digit="3"]'); click('[data-action="equals"]');
+    expect(document.getElementById("display").textContent).toBe("18");
+    click('[data-action="clear"]');
+    click('[data-digit="8"]'); click('[data-operator="÷"]'); click('[data-digit="0"]'); click('[data-action="equals"]');
+    expect(document.getElementById("display").textContent).toBe("Error");
+    click('[data-operator="+"]');
+    expect(document.getElementById("display").textContent).toBe("Error");
+    click('[data-action="clear"]');
+    expect(document.getElementById("display").textContent).toBe("0");
+  });
+
+  it("ignores non-buttons, supports result recall, deletion and clear-all", () => {
+    calculatorDom();
+    mountCalculator(document, localStorage, () => new Date("2026-12-18T18:00:00Z"));
+    document.querySelector(".keypad").dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    click('[data-digit="2"]'); click('[data-operator="+"]'); click('[data-digit="3"]'); click('[data-action="equals"]');
+    const recall = document.querySelector("[data-recall]");
+    expect(recall).not.toBeNull();
+    recall.click();
+    expect(document.getElementById("display").textContent).toBe("5");
+    document.querySelector("[data-delete-history]").click();
+    expect(readHistory(localStorage)).toEqual([]);
+    expect(document.getElementById("history-empty").hidden).toBe(false);
+    click('[data-digit="1"]'); click('[data-operator="+"]'); click('[data-digit="1"]'); click('[data-action="equals"]');
+    click("#clear-history");
+    expect(readHistory(localStorage)).toEqual([]);
+    expect(document.getElementById("clear-history").disabled).toBe(true);
+  });
+
+  it("does not create history for an incomplete expression or a failed calculation", () => {
+    calculatorDom();
+    mountCalculator(document, localStorage);
+    click('[data-digit="7"]'); click('[data-action="equals"]');
+    expect(readHistory(localStorage)).toEqual([]);
+    click('[data-operator="÷"]'); click('[data-digit="0"]'); click('[data-action="equals"]');
+    expect(readHistory(localStorage)).toEqual([]);
+  });
+});
