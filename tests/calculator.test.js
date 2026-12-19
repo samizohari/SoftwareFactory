@@ -166,6 +166,7 @@ describe("calculator interface", () => {
     calculatorDom();
     mountCalculator(document, localStorage);
     const display = document.getElementById("display");
+    display.setPointerCapture = vi.fn();
     const swipe = (fromX, fromY, toX, toY) => {
       display.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, clientX: fromX, clientY: fromY }));
       display.dispatchEvent(new MouseEvent("pointerup", { bubbles: true, clientX: toX, clientY: toY }));
@@ -174,6 +175,31 @@ describe("calculator interface", () => {
     click('[data-digit="1"]'); click('[data-digit="2"]'); click('[data-digit="3"]');
     swipe(150, 20, 90, 22);
     expect(display.textContent).toBe("12");
+    expect(display.setPointerCapture).toHaveBeenCalled();
+
+    // Pointer capture keeps the gesture alive outside the display and ignores another pointer.
+    click('[data-action="clear"]'); click('[data-digit="1"]'); click('[data-digit="2"]');
+    const down = new MouseEvent("pointerdown", { bubbles: true, clientX: 100, clientY: 10 });
+    Object.defineProperty(down, "pointerId", { value: 7 });
+    display.dispatchEvent(down);
+    const wrongUp = new MouseEvent("pointerup", { bubbles: true, clientX: 40, clientY: 10 });
+    Object.defineProperty(wrongUp, "pointerId", { value: 8 });
+    display.dispatchEvent(wrongUp);
+    expect(display.textContent).toBe("12");
+    const rightUp = new MouseEvent("pointerup", { bubbles: true, clientX: 40, clientY: 10 });
+    Object.defineProperty(rightUp, "pointerId", { value: 7 });
+    display.dispatchEvent(rightUp);
+    expect(display.textContent).toBe("1");
+
+    const lostDown = new MouseEvent("pointerdown", { bubbles: true, clientX: 100, clientY: 10 });
+    Object.defineProperty(lostDown, "pointerId", { value: 9 });
+    display.dispatchEvent(lostDown);
+    display.dispatchEvent(new Event("lostpointercapture", { bubbles: true }));
+    const lostUp = new MouseEvent("pointerup", { bubbles: true, clientX: 40, clientY: 10 });
+    Object.defineProperty(lostUp, "pointerId", { value: 9 });
+    display.dispatchEvent(lostUp);
+    expect(display.textContent).toBe("1");
+    click('[data-action="clear"]'); click('[data-digit="1"]'); click('[data-digit="2"]');
     swipe(90, 20, 150, 22);
     expect(display.textContent).toBe("12");
     swipe(150, 20, 145, 22);
