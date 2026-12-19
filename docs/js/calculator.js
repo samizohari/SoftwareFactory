@@ -84,10 +84,15 @@ export function mountCalculator(doc = document, storage = window.localStorage, c
   let swipeStart = null;
   display.addEventListener("pointerdown", event => {
     if (event.isPrimary === false || event.button !== 0) return;
-    swipeStart = { x: event.clientX, y: event.clientY };
+    swipeStart = { x: event.clientX, y: event.clientY, pointerId: event.pointerId };
+    // Keep receiving the gesture even when the finger leaves the display.
+    if (typeof display.setPointerCapture === "function") {
+      display.setPointerCapture(event.pointerId);
+    }
   });
   display.addEventListener("pointerup", event => {
-    if (!swipeStart) return;
+    if (!swipeStart || (swipeStart.pointerId !== undefined &&
+        event.pointerId !== undefined && event.pointerId !== swipeStart.pointerId)) return;
     const deltaX = event.clientX - swipeStart.x;
     const deltaY = event.clientY - swipeStart.y;
     swipeStart = null;
@@ -101,6 +106,7 @@ export function mountCalculator(doc = document, storage = window.localStorage, c
     render();
   });
   display.addEventListener("pointercancel", () => { swipeStart = null; });
+  display.addEventListener("lostpointercapture", () => { swipeStart = null; });
   const renderHistory = () => {
     historyList.replaceChildren();
     const history = readHistory(storage);
