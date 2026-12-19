@@ -91,8 +91,7 @@ export function mountCalculator(doc = document, storage = window.localStorage, c
     }
   });
   display.addEventListener("pointerup", event => {
-    if (!swipeStart || (swipeStart.pointerId !== undefined &&
-        event.pointerId !== undefined && event.pointerId !== swipeStart.pointerId)) return;
+    if (!swipeStart || event.pointerId !== swipeStart.pointerId) return;
     const deltaX = event.clientX - swipeStart.x;
     const deltaY = event.clientY - swipeStart.y;
     swipeStart = null;
