@@ -244,6 +244,17 @@ describe("calculator interface", () => {
     expect(display.textContent).toBe("0");
   });
 
+  it("supports swipe when pointer capture is unavailable", () => {
+    calculatorDom();
+    mountCalculator(document, localStorage);
+    const display = document.getElementById("display");
+    expect(display.setPointerCapture).toBeUndefined();
+    click('[data-digit="4"]'); click('[data-digit="5"]'); click('[data-digit="6"]');
+    display.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, clientX: 120, clientY: 10 }));
+    display.dispatchEvent(new MouseEvent("pointerup", { bubbles: true, clientX: 60, clientY: 10 }));
+    expect(display.textContent).toBe("45");
+  });
+
   it("uses the default clock when recording a calculation", () => {
     calculatorDom();
     mountCalculator(document, localStorage);
