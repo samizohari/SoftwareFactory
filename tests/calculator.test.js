@@ -162,6 +162,50 @@ describe("calculator interface", () => {
     stages.forEach(html => { document.body.innerHTML = html; expect(mountCalculator(document, localStorage)).toBeNull(); });
   });
 
+  it("deletes one digit on a left swipe and ignores non-swipe gestures", () => {
+    calculatorDom();
+    mountCalculator(document, localStorage);
+    const display = document.getElementById("display");
+    const swipe = (fromX, fromY, toX, toY) => {
+      display.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, clientX: fromX, clientY: fromY }));
+      display.dispatchEvent(new MouseEvent("pointerup", { bubbles: true, clientX: toX, clientY: toY }));
+    };
+
+    click('[data-digit="1"]'); click('[data-digit="2"]'); click('[data-digit="3"]');
+    swipe(150, 20, 90, 22);
+    expect(display.textContent).toBe("12");
+    swipe(90, 20, 150, 22);
+    expect(display.textContent).toBe("12");
+    swipe(150, 20, 145, 22);
+    expect(display.textContent).toBe("12");
+    swipe(150, 20, 90, 100);
+    expect(display.textContent).toBe("12");
+
+    display.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, clientX: 150, clientY: 20 }));
+    display.dispatchEvent(new Event("pointercancel", { bubbles: true }));
+    display.dispatchEvent(new MouseEvent("pointerup", { bubbles: true, clientX: 90, clientY: 20 }));
+    expect(display.textContent).toBe("12");
+
+    display.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, button: 1, clientX: 150, clientY: 20 }));
+    swipe(150, 20, 90, 20);
+    expect(display.textContent).toBe("12");
+
+    click('[data-action="clear"]'); click('[data-digit="1"]');
+    swipe(100, 10, 40, 10);
+    expect(display.textContent).toBe("0");
+
+    click('[data-digit="8"]'); click('[data-operator="÷"]'); click('[data-digit="0"]'); click('[data-action="equals"]');
+    expect(display.textContent).toBe("Error");
+    swipe(100, 10, 40, 10);
+    expect(display.textContent).toBe("0");
+
+    click('[data-action="clear"]'); click('[data-digit="5"]'); click('[data-operator="+"]');
+    swipe(100, 10, 40, 10);
+    expect(display.textContent).toBe("0");
+    click('[data-digit="2"]'); swipe(100, 10, 40, 10);
+    expect(display.textContent).toBe("0");
+  });
+
   it("uses the default clock when recording a calculation", () => {
     calculatorDom();
     mountCalculator(document, localStorage);
