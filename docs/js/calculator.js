@@ -78,6 +78,29 @@ export function mountCalculator(doc = document, storage = window.localStorage, c
   let replaceNext = false;
 
   const render = () => { display.textContent = current; };
+
+  // A deliberate left swipe on the display removes exactly one character.
+  // Vertical/short gestures are ignored so normal page scrolling still works.
+  let swipeStart = null;
+  display.addEventListener("pointerdown", event => {
+    if (event.isPrimary === false || event.button !== 0) return;
+    swipeStart = { x: event.clientX, y: event.clientY };
+  });
+  display.addEventListener("pointerup", event => {
+    if (!swipeStart) return;
+    const deltaX = event.clientX - swipeStart.x;
+    const deltaY = event.clientY - swipeStart.y;
+    swipeStart = null;
+    if (deltaX > -40 || Math.abs(deltaX) <= Math.abs(deltaY)) return;
+
+    if (operator && replaceNext) current = "0";
+    else if (current === "Error" || current.length <= 1) current = "0";
+    else current = current.slice(0, -1);
+    if (current === "-" || current === "-0") current = "0";
+    replaceNext = false;
+    render();
+  });
+  display.addEventListener("pointercancel", () => { swipeStart = null; });
   const renderHistory = () => {
     historyList.replaceChildren();
     const history = readHistory(storage);
