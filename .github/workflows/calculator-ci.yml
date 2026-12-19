@@ -1,4 +1,4 @@
-name: Calculator quality gates
+name: Software Factory quality gates
 
 on:
   push:
@@ -8,7 +8,7 @@ on:
       - "tests/**"
       - "package.json"
       - "vitest.config.js"
-      - ".github/workflows/calculator-ci.yml"
+      - ".github/workflows/**"
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -16,16 +16,54 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: quality-gates-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  calculator-tests:
-    name: Test agent — 100% coverage gate
+  unit-and-coverage:
+    name: Unit tests and 100% coverage
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - name: Verify JavaScript tooling
         run: |
           node --version
           npm --version
-      - run: npm install
-      - run: npm run audit
-      - run: npm run test:coverage
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Run unit tests with strict coverage thresholds
+        run: npm run test:coverage
+
+  browser-e2e:
+    name: Real browser interaction tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install project dependencies
+        run: npm install --no-audit --no-fund
+      - name: Install pinned Playwright browser tooling
+        run: |
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Test real desktop and touch interactions
+        run: node tests/browser/calculator.browser.js
+
+  security-audit:
+    name: Dependency security audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install project dependencies
+        run: npm install --no-audit --no-fund
+      - name: Fail on high or critical dependency vulnerabilities
+        run: npm run audit

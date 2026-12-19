@@ -82,3 +82,8 @@ flowchart TD
 ## Current status
 
 The existing static site is published through GitHub Pages. The browser-only architecture above records the agreed direction. The orchestrator, Local Storage data model, GitHub authorization flow, and AI-powered agents are planned work and must not be represented as already implemented.
+
+
+## Quality gates and testing
+
+A green coverage report alone is not proof of correctness. Pull requests must pass three independent CI jobs: unit tests with 100% statement/branch/function/line coverage for the measured application module, real Chromium browser interaction tests (including desktop pointer and mobile touch behavior), and a dependency security audit. The browser regression suite reproduces the calculator swipe failure by ending the pointer/finger outside the display, and verifies calculation-history persistence after reload. See [docs/quality-gates.md](docs/quality-gates.md) for test-agent responsibilities and release rules.
