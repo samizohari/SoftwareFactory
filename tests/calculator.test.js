@@ -191,6 +191,14 @@ describe("calculator interface", () => {
     display.dispatchEvent(rightUp);
     expect(display.textContent).toBe("1");
 
+    // A browser may omit pointerId on pointerup; still complete the active gesture.
+    click('[data-action="clear"]'); click('[data-digit="1"]'); click('[data-digit="2"]');
+    const identifiedDown = new MouseEvent("pointerdown", { bubbles: true, clientX: 100, clientY: 10 });
+    Object.defineProperty(identifiedDown, "pointerId", { value: 11 });
+    display.dispatchEvent(identifiedDown);
+    display.dispatchEvent(new MouseEvent("pointerup", { bubbles: true, clientX: 40, clientY: 10 }));
+    expect(display.textContent).toBe("1");
+
     const lostDown = new MouseEvent("pointerdown", { bubbles: true, clientX: 100, clientY: 10 });
     Object.defineProperty(lostDown, "pointerId", { value: 9 });
     display.dispatchEvent(lostDown);
