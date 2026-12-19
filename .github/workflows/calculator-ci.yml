@@ -1,0 +1,31 @@
+name: Calculator quality gates
+
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "docs/**"
+      - "tests/**"
+      - "package.json"
+      - "vitest.config.js"
+      - ".github/workflows/calculator-ci.yml"
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  calculator-tests:
+    name: Test agent — 100% coverage gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify JavaScript tooling
+        run: |
+          node --version
+          npm --version
+      - run: npm install
+      - run: npm run audit
+      - run: npm run test:coverage
