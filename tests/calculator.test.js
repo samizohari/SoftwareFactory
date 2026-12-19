@@ -187,7 +187,12 @@ describe("calculator interface", () => {
     expect(display.textContent).toBe("12");
 
     display.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, button: 1, clientX: 150, clientY: 20 }));
-    swipe(150, 20, 90, 20);
+    display.dispatchEvent(new MouseEvent("pointerup", { bubbles: true, clientX: 90, clientY: 20 }));
+    expect(display.textContent).toBe("12");
+    const nonPrimary = new MouseEvent("pointerdown", { bubbles: true, clientX: 150, clientY: 20 });
+    Object.defineProperty(nonPrimary, "isPrimary", { value: false });
+    display.dispatchEvent(nonPrimary);
+    display.dispatchEvent(new MouseEvent("pointerup", { bubbles: true, clientX: 90, clientY: 20 }));
     expect(display.textContent).toBe("12");
 
     click('[data-action="clear"]'); click('[data-digit="1"]');
@@ -203,6 +208,13 @@ describe("calculator interface", () => {
     swipe(100, 10, 40, 10);
     expect(display.textContent).toBe("0");
     click('[data-digit="2"]'); swipe(100, 10, 40, 10);
+    expect(display.textContent).toBe("0");
+
+    click('[data-action="clear"]'); click('[data-digit="1"]'); click('[data-action="sign"]');
+    swipe(100, 10, 40, 10);
+    expect(display.textContent).toBe("0");
+    click('[data-action="decimal"]'); click('[data-action="sign"]');
+    swipe(100, 10, 40, 10);
     expect(display.textContent).toBe("0");
   });
 
