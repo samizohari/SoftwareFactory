@@ -255,6 +255,48 @@ describe("calculator interface", () => {
     expect(display.textContent).toBe("45");
   });
 
+  it("handles touch swipes, cancelled touches, and pointer-touch fallback", () => {
+    calculatorDom();
+    mountCalculator(document, localStorage);
+    const display = document.getElementById("display");
+    const touchEvent = (type, touches) => {
+      const event = new Event(type, { bubbles: true });
+      Object.defineProperty(event, "changedTouches", { value: touches });
+      return event;
+    };
+
+    // Empty touch lists are ignored safely.
+    display.dispatchEvent(touchEvent("touchstart", []));
+    document.dispatchEvent(touchEvent("touchend", []));
+
+    click('[data-digit="4"]'); click('[data-digit="5"]'); click('[data-digit="6"]');
+    display.dispatchEvent(touchEvent("touchstart", [{ clientX: 150, clientY: 20 }]));
+    document.dispatchEvent(touchEvent("touchend", [{ clientX: 90, clientY: 22 }]));
+    expect(display.textContent).toBe("45");
+
+    // A touch pointer must use the Touch Events fallback, not leave pointer state stuck.
+    click('[data-digit="6"]');
+    const touchPointer = new MouseEvent("pointerdown", { bubbles: true, clientX: 150, clientY: 20 });
+    Object.defineProperty(touchPointer, "pointerType", { value: "touch" });
+    display.dispatchEvent(touchPointer);
+    display.dispatchEvent(touchEvent("touchstart", [{ clientX: 150, clientY: 20 }]));
+    document.dispatchEvent(touchEvent("touchend", [{ clientX: 90, clientY: 20 }]));
+    expect(display.textContent).toBe("45");
+
+    // Touch Events must not compete with an active mouse/pen pointer gesture.
+    const mouseDown = new MouseEvent("pointerdown", { bubbles: true, clientX: 150, clientY: 20 });
+    display.dispatchEvent(mouseDown);
+    display.dispatchEvent(touchEvent("touchstart", [{ clientX: 150, clientY: 20 }]));
+    document.dispatchEvent(touchEvent("touchend", [{ clientX: 90, clientY: 20 }]));
+    display.dispatchEvent(new MouseEvent("pointerup", { bubbles: true, clientX: 90, clientY: 20 }));
+    expect(display.textContent).toBe("4");
+
+    display.dispatchEvent(touchEvent("touchstart", [{ clientX: 150, clientY: 20 }]));
+    document.dispatchEvent(new Event("touchcancel", { bubbles: true }));
+    document.dispatchEvent(touchEvent("touchend", [{ clientX: 90, clientY: 20 }]));
+    expect(display.textContent).toBe("4");
+  });
+
   it("uses the default clock when recording a calculation", () => {
     calculatorDom();
     mountCalculator(document, localStorage);

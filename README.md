@@ -87,3 +87,10 @@ The existing static site is published through GitHub Pages. The browser-only arc
 ## Quality gates and testing
 
 A green coverage report alone is not proof of correctness. Pull requests must pass three independent CI jobs: unit tests with 100% statement/branch/function/line coverage for the measured application module, real Chromium browser interaction tests (including desktop pointer and mobile touch behavior), and a dependency security audit. The browser regression suite reproduces the calculator swipe failure by ending the pointer/finger outside the display, and verifies calculation-history persistence after reload. See [docs/quality-gates.md](docs/quality-gates.md) for test-agent responsibilities and release rules.
+
+
+## Application versioning
+
+The published browser application exposes its semantic version in the About tab. The single source of truth is `docs/js/version.js`.
+
+Every pull request that changes the application must increment the patch component by exactly one and include that change in the same PR (for example, `1.0.8` → `1.0.9`). The About tab reads the exported version constant; do not hard-code a second copy in the UI. A PR must not be merged with a stale or unchanged application version.

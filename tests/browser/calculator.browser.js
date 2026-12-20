@@ -40,6 +40,14 @@ try {
 
   const desktop = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   await desktop.goto("http://127.0.0.1:4173/");
+  await desktop.locator('[data-page="about"]').click();
+  assert.equal(await desktop.locator("h1").textContent(), "About Software Factory");
+  assert.equal(await desktop.locator("#app-version").textContent(), "1.0.8");
+  assert.equal(await desktop.locator("#app-version").getAttribute("data-version"), "1.0.8");
+  assert.equal(await desktop.locator(".version-row").count(), 3);
+  await desktop.locator('[data-page="home"]').click();
+  assert.equal(await desktop.locator("h1").textContent(), "Welcome to Software Factory");
+
   await desktop.locator('[data-page="calculator"]').click();
   const display = desktop.locator("#display");
   for (const digit of ["1", "2", "3"]) await desktop.locator('[data-digit="' + digit + '"]').click();
@@ -100,7 +108,7 @@ try {
   await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   assert.equal(await mobileDisplay.textContent(), "45", "touch swipe ending outside the display must delete one digit");
 
-  console.log("PASS: desktop swipe, pointer capture, vertical gesture, history persistence, and mobile touch swipe.");
+  console.log("PASS: About/version navigation, desktop swipe, pointer capture, vertical gesture, history persistence, and mobile touch swipe.");
 } catch (error) {
   console.error(error);
   process.exitCode = 1;
