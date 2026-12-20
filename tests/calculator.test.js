@@ -10,7 +10,7 @@ const entry = (id = "1", expression = "2 + 3", result = "5") =>
 
 function calculatorDom() {
   document.body.innerHTML = `
-    <div id="expression"></div><output id="display"></output>
+    <div class="calc-wrap"><div id="expression"></div><output id="display"></output>
     <div class="keypad">
       <button data-digit="0">0</button><button data-digit="1">1</button>
       <button data-digit="2">2</button><button data-digit="3">3</button>
@@ -23,7 +23,7 @@ function calculatorDom() {
       <button data-operator="−">−</button><button data-operator="×">×</button>
       <button data-operator="÷">÷</button>
     </div>
-    <aside><button id="clear-history"></button><p id="history-empty"></p><ul id="history-list"></ul></aside>`;
+    <aside><button id="clear-history"></button><p id="history-empty"></p><ul id="history-list"></ul></aside></div>`;
   return document;
 }
 const click = selector => document.querySelector(selector).click();

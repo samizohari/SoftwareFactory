@@ -166,7 +166,8 @@ export function mountCalculator(doc = document, storage = window.localStorage, c
     renderHistory();
   };
 
-  keypad.addEventListener("click", event => {
+  // Delegate from the calculator control wrapper so Advanced keys are handled too.
+  keypad.parentElement.addEventListener("click", event => {
     const key = event.target.closest("button");
     if (!key) return;
 
@@ -184,6 +185,21 @@ export function mountCalculator(doc = document, storage = window.localStorage, c
       if (current !== "0" && current !== "Error") current = current.startsWith("-") ? current.slice(1) : "-" + current;
     } else if (key.dataset.action === "percent") {
       if (current !== "Error") current = format(Number(current) / 100);
+    } else if (key.dataset.action === "sqrt") {
+      if (current === "Error") return;
+      const operand = Number(current);
+      const result = operand < 0 ? null : Math.sqrt(operand);
+      current = format(result);
+      expression.textContent = "√(" + operand + ") =";
+      if (current !== "Error") {
+        addHistory(storage, {
+          id: String(clock().getTime()) + "-" + Math.random().toString(36).slice(2),
+          expression: "√(" + operand + ")", result: current,
+          createdAt: clock().toLocaleString()
+        });
+        renderHistory();
+      }
+      stored = null; operator = null; replaceNext = true;
     } else if (key.dataset.operator) {
       if (current === "Error") return;
       if (operator && !replaceNext) {
