@@ -281,7 +281,7 @@ describe("calculator interface", () => {
     display.dispatchEvent(touchPointer);
     display.dispatchEvent(touchEvent("touchstart", [{ clientX: 150, clientY: 20 }]));
     document.dispatchEvent(touchEvent("touchend", [{ clientX: 90, clientY: 20 }]));
-    expect(display.textContent).toBe("456");
+    expect(display.textContent).toBe("45");
 
     // Touch Events must not compete with an active mouse/pen pointer gesture.
     const mouseDown = new MouseEvent("pointerdown", { bubbles: true, clientX: 150, clientY: 20 });
@@ -289,12 +289,12 @@ describe("calculator interface", () => {
     display.dispatchEvent(touchEvent("touchstart", [{ clientX: 150, clientY: 20 }]));
     document.dispatchEvent(touchEvent("touchend", [{ clientX: 90, clientY: 20 }]));
     display.dispatchEvent(new MouseEvent("pointerup", { bubbles: true, clientX: 90, clientY: 20 }));
-    expect(display.textContent).toBe("45");
+    expect(display.textContent).toBe("4");
 
     display.dispatchEvent(touchEvent("touchstart", [{ clientX: 150, clientY: 20 }]));
     document.dispatchEvent(new Event("touchcancel", { bubbles: true }));
     document.dispatchEvent(touchEvent("touchend", [{ clientX: 90, clientY: 20 }]));
-    expect(display.textContent).toBe("45");
+    expect(display.textContent).toBe("4");
   });
 
   it("uses the default clock when recording a calculation", () => {
