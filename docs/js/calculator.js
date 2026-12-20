@@ -80,17 +80,13 @@ export function mountCalculator(doc = document, storage = window.localStorage, c
   const render = () => { display.textContent = current; };
 
   // A deliberate left swipe on the display removes exactly one character.
-  // Vertical/short gestures are ignored so normal page scrolling still works.
+  // Pointer Events are preferred; Touch Events provide a fallback on mobile browsers
+  // or automation environments that do not deliver the expected pointer sequence.
   let swipeStart = null;
-  display.addEventListener("pointerdown", event => {
-    if (event.isPrimary === false || event.button !== 0) return;
-    swipeStart = { x: event.clientX, y: event.clientY };
-  });
-  display.addEventListener("pointerup", event => {
-    if (!swipeStart) return;
-    const deltaX = event.clientX - swipeStart.x;
-    const deltaY = event.clientY - swipeStart.y;
-    swipeStart = null;
+  let touchStart = null;
+  const applySwipe = (start, x, y) => {
+    const deltaX = x - start.x;
+    const deltaY = y - start.y;
     if (deltaX > -40 || Math.abs(deltaX) <= Math.abs(deltaY)) return;
 
     if (operator && replaceNext) current = "0";
@@ -99,8 +95,40 @@ export function mountCalculator(doc = document, storage = window.localStorage, c
     if (current === "-" || current === "-0") current = "0";
     replaceNext = false;
     render();
+  };
+  display.addEventListener("pointerdown", event => {
+    if (event.isPrimary === false || event.button !== 0) return;
+    swipeStart = { x: event.clientX, y: event.clientY, pointerId: event.pointerId };
+    // Keep receiving the gesture even when the finger leaves the display.
+    if (typeof display.setPointerCapture === "function") {
+      display.setPointerCapture(event.pointerId);
+    }
+  });
+  display.addEventListener("pointerup", event => {
+    if (!swipeStart || event.pointerId !== swipeStart.pointerId) return;
+    const start = swipeStart;
+    swipeStart = null;
+    applySwipe(start, event.clientX, event.clientY);
   });
   display.addEventListener("pointercancel", () => { swipeStart = null; });
+  display.addEventListener("lostpointercapture", () => { swipeStart = null; });
+
+  display.addEventListener("touchstart", event => {
+    if (swipeStart || !event.changedTouches.length) return;
+    const touch = event.changedTouches[0];
+    touchStart = { x: touch.clientX, y: touch.clientY };
+  }, { passive: true });
+  display.addEventListener("touchend", event => {
+    if (swipeStart || !touchStart || !event.changedTouches.length) {
+      touchStart = null;
+      return;
+    }
+    const start = touchStart;
+    touchStart = null;
+    const touch = event.changedTouches[0];
+    applySwipe(start, touch.clientX, touch.clientY);
+  }, { passive: true });
+  display.addEventListener("touchcancel", () => { touchStart = null; });
   const renderHistory = () => {
     historyList.replaceChildren();
     const history = readHistory(storage);
