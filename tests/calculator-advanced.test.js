@@ -61,7 +61,7 @@ describe("calculator Advanced square root", () => {
     setup();
     click('[data-digit="9"]'); click('[data-operator="+"]'); click('[data-digit="7"]');
     click('[data-action="sqrt"]');
-    expect(document.getElementById("display").textContent).toBe("Error");
+    expect(document.getElementById("display").textContent).toBe("2.6457513111");
     click('[data-digit="4"]');
     expect(document.getElementById("display").textContent).toBe("4");
     click('[data-action="sqrt"]');
