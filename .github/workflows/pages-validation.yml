@@ -1,0 +1,41 @@
+name: Pages deployment readiness
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - '.github/workflows/pages.yml'
+      - '.github/workflows/pages-validation.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-validation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pages-build:
+    name: Pages deployment readiness
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout pull request
+        uses: actions/checkout@v4
+      - name: Verify published entry point
+        run: |
+          test -s docs/index.html
+          test -s docs/js/version.js
+          grep -q 'data-page="about"' docs/index.html
+          grep -q 'APP_VERSION' docs/js/version.js
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - name: Build deployable Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
