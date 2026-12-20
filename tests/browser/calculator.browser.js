@@ -49,7 +49,14 @@ try {
   assert.equal(await desktop.locator("h1").textContent(), "Welcome to Software Factory");
 
   await desktop.locator('[data-page="calculator"]').click();
+  assert.equal(await desktop.locator(".advanced-panel h2").textContent(), "Advanced");
   const display = desktop.locator("#display");
+  await desktop.locator('[data-digit="9"]').click();
+  await desktop.locator('[data-action="sqrt"]').click();
+  assert.equal(await display.textContent(), "3", "Advanced square root must calculate the square root");
+  assert.equal(await desktop.locator(".history-recall").count(), 1, "square-root calculation must be saved in history");
+  await desktop.locator('[data-action="clear"]').click();
+  await desktop.locator("#clear-history").click();
   for (const digit of ["1", "2", "3"]) await desktop.locator('[data-digit="' + digit + '"]').click();
   assert.equal(await display.textContent(), "123");
 
