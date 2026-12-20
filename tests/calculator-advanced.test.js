@@ -17,7 +17,7 @@ function setup() {
       <button data-operator="−">−</button><button data-operator="×">×</button>
       <button data-operator="÷">÷</button>
     </div>
-    <section class="advanced-panel"><button data-action="sqrt">√x</button></section>
+    <section class="advanced-panel"><h2>Advanced</h2><button data-action="sqrt" aria-label="Square root">√x</button></section>
     <button id="clear-history"></button><p id="history-empty"></p><ul id="history-list"></ul></div>`;
   mountCalculator(document, localStorage, () => new Date("2026-12-20T12:00:00Z"));
 }
