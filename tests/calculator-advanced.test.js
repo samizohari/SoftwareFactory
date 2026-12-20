@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { mountCalculator, readHistory } from "../docs/js/calculator.js";
 
 function setup() {
-  document.body.innerHTML = `
+  document.body.innerHTML = `<div class="calc-wrap">
     <div id="expression"></div><output id="display"></output>
     <div class="keypad">
       <button data-digit="0">0</button><button data-digit="1">1</button>
@@ -18,7 +18,7 @@ function setup() {
       <button data-operator="÷">÷</button>
     </div>
     <section class="advanced-panel"><button data-action="sqrt">√x</button></section>
-    <button id="clear-history"></button><p id="history-empty"></p><ul id="history-list"></ul>`;
+    <button id="clear-history"></button><p id="history-empty"></p><ul id="history-list"></ul></div>`;
   mountCalculator(document, localStorage, () => new Date("2026-12-20T12:00:00Z"));
 }
 const click = selector => document.querySelector(selector).click();
