@@ -97,7 +97,7 @@ export function mountCalculator(doc = document, storage = window.localStorage, c
     render();
   };
   display.addEventListener("pointerdown", event => {
-    if (event.isPrimary === false || event.button !== 0) return;
+    if (event.pointerType === "touch" || event.isPrimary === false || event.button !== 0) return;
     swipeStart = { x: event.clientX, y: event.clientY, pointerId: event.pointerId };
     // Keep receiving the gesture even when the finger leaves the display.
     if (typeof display.setPointerCapture === "function") {
@@ -118,7 +118,7 @@ export function mountCalculator(doc = document, storage = window.localStorage, c
     const touch = event.changedTouches[0];
     touchStart = { x: touch.clientX, y: touch.clientY };
   }, { passive: true });
-  display.addEventListener("touchend", event => {
+  doc.addEventListener("touchend", event => {
     if (swipeStart || !touchStart || !event.changedTouches.length) {
       touchStart = null;
       return;
@@ -128,7 +128,7 @@ export function mountCalculator(doc = document, storage = window.localStorage, c
     const touch = event.changedTouches[0];
     applySwipe(start, touch.clientX, touch.clientY);
   }, { passive: true });
-  display.addEventListener("touchcancel", () => { touchStart = null; });
+  doc.addEventListener("touchcancel", () => { touchStart = null; });
   const renderHistory = () => {
     historyList.replaceChildren();
     const history = readHistory(storage);
