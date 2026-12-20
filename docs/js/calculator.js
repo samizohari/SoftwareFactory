@@ -166,7 +166,8 @@ export function mountCalculator(doc = document, storage = window.localStorage, c
     renderHistory();
   };
 
-  keypad.addEventListener("click", event => {
+  // Delegate from the calculator control wrapper so Advanced keys are handled too.
+  keypad.parentElement.addEventListener("click", event => {
     const key = event.target.closest("button");
     if (!key) return;
 
