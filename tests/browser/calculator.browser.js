@@ -42,8 +42,8 @@ try {
   await desktop.goto("http://127.0.0.1:4173/");
   await desktop.locator('[data-page="about"]').click();
   assert.equal(await desktop.locator("h1").textContent(), "About Software Factory");
-  assert.equal(await desktop.locator("#app-version").textContent(), "1.0.9");
-  assert.equal(await desktop.locator("#app-version").getAttribute("data-version"), "1.0.9");
+  assert.equal(await desktop.locator("#app-version").textContent(), "1.0.11");
+  assert.equal(await desktop.locator("#app-version").getAttribute("data-version"), "1.0.11");
   assert.equal(await desktop.locator(".version-row").count(), 3);
   await desktop.locator('[data-page="home"]').click();
   assert.equal(await desktop.locator("h1").textContent(), "Welcome to Software Factory");
